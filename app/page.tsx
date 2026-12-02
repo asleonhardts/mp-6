@@ -1,69 +1,96 @@
-import Image from "next/image";
+import {Suspense} from "react";
+import { auth, signIn, signOut } from "@/auth";
+import styled from "styled-components";
+
+const StyledBox=styled.div`
+    background-color: #D90368;
+    margin: 14% auto;
+    padding: 2%;
+    width: 40vw;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: #134074 0 1px 50px;
+    border-radius: 1vw;
+    border: 8px double #B50356;
+`;
+
+const StyledH1=styled.h1`
+    font-family: Verdana, Geneva, Tahoma, sans-serif;
+    text-align: center;
+    margin-top: 2vw;
+`;
+
+const StyledP=styled.p`
+    font-family: Verdana, Geneva, Tahoma, sans-serif;
+    text-align: center;
+`;
+
+const StyledButton=styled.button`
+    font-family: Verdana, Geneva, Tahoma, sans-serif;
+    background-color: aliceblue;
+    border: none;
+    border-radius: 10vw;
+    padding: 1vw;
+    margin: 1vw;
+`;
+
+const StyledMain = styled.main`
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+`;
 
 export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    return (
+        <StyledMain>
+            {/* displays loading message while the user auth is being retrieved for fallback */}
+            <Suspense fallback={<p>Loading...</p>}>
+              <UserSection />
+            </Suspense>
+        </StyledMain>
+    );
+}
+
+async function UserSection() {
+    const session = await auth();
+    // if authenticated then show user info
+    if (session?.user) {
+        return (
+            <div>
+                <StyledH1>Congrats, you are in!</StyledH1>
+                <StyledBox>
+                    <StyledH1>User Info</StyledH1>
+                    <br/>
+                    <StyledP>Name: {session.user.name}</StyledP>
+                    <StyledP>Email: {session.user.email}</StyledP>
+
+                    <form action={async () => {
+                      "use server";
+                      await signOut();
+                    }}>
+                      <StyledButton type="submit">Sign Out</StyledButton>
+                    </form>
+                </StyledBox>
+            </div>
+        );
+    }
+
+    // not authenticated -> show sign-in
+    return (
+        <div>
+            <StyledH1>Welcome to MP-6</StyledH1>
+            <StyledBox>
+                <StyledP>Please sign in with Google to continue :)</StyledP>
+
+                <form action={async () => {
+                    "use server";
+                    await signIn("google");
+                }}>
+                    <StyledButton type="submit">Sign in with Google</StyledButton>
+                </form>
+            </StyledBox>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+    );
 }
